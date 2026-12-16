@@ -51,7 +51,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     <div className="prose prose-slate max-w-none [&_img]:mx-auto [&_img]:block [&_img]:h-auto [&_img]:max-w-full"><ReactMarkdown remarkPlugins={[remarkGfm]}>{product.details}</ReactMarkdown></div>
   ) : <RichTextRenderer blocks={product.blocks} />;
 
-  return <article data-product-detail className="max-w-full bg-white">
+  return <article className="max-w-full bg-white">
     <div className="bg-[#f7faf9]">
       <div className="mx-auto min-w-0 max-w-[1720px] px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
         <nav aria-label={zh ? "面包屑导航" : "Breadcrumb navigation"} className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-sm text-brand-muted">

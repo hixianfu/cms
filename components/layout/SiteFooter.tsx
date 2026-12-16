@@ -68,21 +68,7 @@ export function SiteFooter({ locale, global, categories = [], megaMenu, }: { loc
     email: global?.footerEmail ?? "Marketing@amesonpak.com",
   };
   return (
-    <>
-      <footer className="product-detail-footer border-t border-[#dde7e8] bg-white text-sm text-brand-muted">
-        <div className="mx-auto flex max-w-[1328px] flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href={localizedHref(locale, "/")}><Image src="/images/brand/ameson-wordmark.webp" alt="Ameson" width={96} height={24} className="h-auto" /></Link>
-            <span>{global?.siteName ?? "Ameson Packaging"}</span>
-          </div>
-          <nav aria-label={locale === "zh" ? "底部栏目导航" : "Footer navigation"} className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link href={localizedHref(locale, "/products")} className="hover:text-[#006c65]">{messages[locale].products}</Link>
-            <Link href={localizedHref(locale, "/solutions")} className="hover:text-[#006c65]">{locale === "zh" ? "解决方案" : "Solutions"}</Link>
-            <Link href={localizedHref(locale, "/contact")} className="hover:text-[#006c65]">{messages[locale].contact}</Link>
-          </nav>
-        </div>
-      </footer>
-    <footer className="standard-site-footer relative mt-20 overflow-hidden bg-brand-ink text-[15px] text-white">
+    <footer className="relative mt-20 overflow-hidden bg-brand-ink text-[15px] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-brand-blue/20 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute right-[-8rem] top-20 h-80 w-80 rounded-full bg-brand-teal/10 blur-3xl" />
       <div className="relative mx-auto max-w-[1720px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
@@ -108,6 +94,5 @@ export function SiteFooter({ locale, global, categories = [], megaMenu, }: { loc
         </div>
       </div><div className="border-t border-white/10 bg-black/10 px-4 py-5 text-center text-[11px] text-slate-400">Copyright © 2006 - 2026 Ameson Packaging. All rights reserved.</div>
     </footer>
-    </>
   );
 }
