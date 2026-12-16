@@ -219,3 +219,12 @@ body { min-height: 100%; overflow-x: hidden; background: var(--background); colo
 
 ::selection { background: color-mix(in srgb, var(--brand-teal) 25%, white); color: var(--brand-ink); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+.product-detail-footer,
+body:has([data-product-detail]) .standard-site-footer {
+  display: none;
+}
+
+body:has([data-product-detail]) .product-detail-footer {
+  display: block;
+}

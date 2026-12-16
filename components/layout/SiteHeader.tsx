@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Menu, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Global, HeaderMegaMenuData, NavigationItem, ProductCategory } from "@/types/content";
 import type { Locale } from "@/lib/i18n/config";
@@ -42,6 +43,7 @@ export function SiteHeader({ locale, global, categories = [], megaMenu }: Props)
   ];
   const items: NavigationItem[] = global?.navigation?.length ? global.navigation : fallback;
   const logo = resolveMediaUrl(global?.logo);
+  const productDetail = /^\/(?:zh|en)\/products\/[^/]+\/?$/.test(pathname);
   const overlayHero = isLocalizedHomePath(pathname, locale);
   const inverseHeader = overlayHero && !isScrolled;
   const headerClass = overlayHero
@@ -68,19 +70,23 @@ export function SiteHeader({ locale, global, categories = [], megaMenu }: Props)
   };
 
   return <header className={headerClass}>
-    <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <div className={`mx-auto flex min-h-20 items-center justify-between px-4 sm:px-6 lg:px-8 ${productDetail ? "max-w-[1328px]" : "max-w-7xl"}`}>
       <Link href={localizedHref(locale, "/")} className={`flex items-center gap-3 ${inverseHeader ? "text-white" : "text-brand-blue"}`}>
-        {logo ? <img src={logo} alt={global?.logoAlt ?? global?.siteName ?? ""} className={`h-10 w-auto ${inverseHeader ? "brightness-0 invert" : ""}`} /> : <span className="text-lg font-bold">{global?.siteName ?? "Ameson"}</span>}
+        {productDetail ? <Image src="/images/brand/ameson-wordmark.webp" alt={global?.logoAlt ?? "Ameson"} width={132} height={33} className="h-auto w-28 sm:w-[8.25rem]" /> : logo ? <img src={logo} alt={global?.logoAlt ?? global?.siteName ?? ""} className={`h-10 w-auto ${inverseHeader ? "brightness-0 invert" : ""}`} /> : <span className="text-lg font-bold">{global?.siteName ?? "Ameson"}</span>}
       </Link>
-      <nav className="hidden items-stretch gap-7 self-stretch lg:flex" aria-label="Primary">
+      <nav className={`hidden items-stretch self-stretch lg:flex ${productDetail ? "gap-4 xl:gap-6" : "gap-7"}`} aria-label="Primary">
         {items.map((item, index) => {
+          const path = item.href.split("?")[0].replace(/\/$/, "");
+          if (productDetail && path === "/contact") return null;
+          const activeProductSection = productDetail && path === "/products";
+          const currentSection = activeProductSection ? "border-[#006c65] text-[#006c65]" : "border-transparent";
           const menu = menuFor(item.href);
           const linkClass = inverseHeader
             ? "text-white hover:border-white hover:text-white/80"
             : "text-brand-ink hover:border-brand-blue hover:text-brand-blue";
-          if (!menu) return <Link key={`${item.href}-${index}`} className={`flex items-center border-b-2 border-transparent text-sm font-semibold transition ${linkClass}`} href={item.external ? item.href : localizedHref(locale, item.href)}>{item.label}</Link>;
+          if (!menu) return <Link key={`${item.href}-${index}`} className={`flex items-center border-b-2 text-sm font-semibold transition ${linkClass} ${currentSection}`} aria-current={activeProductSection ? "location" : undefined} href={item.external ? item.href : localizedHref(locale, item.href)}>{item.label}</Link>;
           return <div className="flex items-center" key={`${item.href}-${index}`} onMouseEnter={() => { cancelClose(); setOpenMenu(item.href); }} onMouseLeave={scheduleClose}>
-            <Link className={`inline-flex h-full items-center gap-1 border-b-2 border-transparent text-sm font-semibold transition ${linkClass} ${openMenu === item.href ? (inverseHeader ? "border-white text-white" : "border-brand-blue text-brand-blue") : ""}`} href={localizedHref(locale, item.href)} aria-haspopup="true" aria-expanded={openMenu === item.href} onFocus={() => { cancelClose(); setOpenMenu(item.href); }} onClick={() => setOpenMenu(null)}>
+            <Link className={`inline-flex h-full items-center gap-1 border-b-2 text-sm font-semibold transition ${linkClass} ${currentSection} ${openMenu === item.href ? (inverseHeader ? "border-white text-white" : "border-brand-blue text-brand-blue") : ""}`} href={localizedHref(locale, item.href)} aria-current={activeProductSection ? "location" : undefined} aria-haspopup="true" aria-expanded={openMenu === item.href} onFocus={() => { cancelClose(); setOpenMenu(item.href); }} onClick={() => setOpenMenu(null)}>
               {item.label}<ChevronDown size={15} className="transition group-focus-within:rotate-180 group-hover:rotate-180" />
             </Link>
             <MegaMenu locale={locale} menu={menu} open={openMenu === item.href} onClose={() => setOpenMenu(null)} />
@@ -88,6 +94,7 @@ export function SiteHeader({ locale, global, categories = [], megaMenu }: Props)
         })}
         <Link href={localizedHref(locale, "/search")} aria-label={locale === "zh" ? "全站搜索" : "Site search"} className={`my-auto rounded-lg p-2 transition ${inverseHeader ? "text-white hover:bg-white/10 hover:text-white/80" : "text-brand-ink hover:bg-brand-teal/10 hover:text-brand-blue"}`}><Search size={18} /></Link>
         <div className="my-auto"><LocaleSwitcher locale={locale} inverse={inverseHeader} /></div>
+        {productDetail ? <Link href={localizedHref(locale, "/contact")} className="my-auto inline-flex min-h-11 items-center gap-3 rounded-lg bg-[#102735] px-4 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#006c65]">{messages[locale].contact}<ArrowRight size={16} aria-hidden="true" /></Link> : null}
       </nav>
       <div className="flex items-center gap-2 lg:hidden">
         <Link href={localizedHref(locale, "/search")} aria-label={locale === "zh" ? "全站搜索" : "Site search"} className={`rounded-lg p-2 ${inverseHeader ? "text-white hover:bg-white/10" : "text-brand-blue"}`}><Search size={20} /></Link>

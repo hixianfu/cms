@@ -1,7 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import gsap from "gsap";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SolutionsShowcase } from "./SolutionsShowcase";
+
+afterEach(cleanup);
 
 const section = {
   title: "Solutions",
@@ -36,17 +39,61 @@ describe("SolutionsShowcase", () => {
     expect(within(active).getByRole("heading", { name: "Offshore engineering solutions" })).toBeInTheDocument();
     expect(within(active).getByRole("link", { name: /Turbine inspection/ })).toHaveAttribute("href", "/en/solutions/inspection");
     expect(within(active).getByRole("link", { name: /Cable inspection/ })).toHaveAttribute("href", "/en/solutions/cable");
-    expect(within(active).getByRole("link", { name: /Explore category/ })).toHaveAttribute("href", "/en/solutions?category=offshore");
+    const details = within(active).getByRole("link", { name: /Explore category/ });
+    expect(details).toHaveAttribute("href", "/en/solutions?category=offshore");
     expect(screen.getByTestId("solution-category-background")).toHaveAttribute("alt", "Offshore wind farm");
 
     await user.hover(screen.getByRole("button", { name: /Water engineering/ }));
 
+    await screen.findByRole("heading", { name: "Water engineering" });
     active = screen.getByTestId("active-solution-category");
     expect(within(active).getByRole("heading", { name: "Water engineering" })).toBeInTheDocument();
     expect(within(active).getByRole("link", { name: /Reservoir monitoring/ })).toHaveAttribute("href", "/en/solutions/reservoir");
-    expect(within(active).getByRole("link", { name: /Explore category/ })).toHaveAttribute("href", "/en/solutions?category=water");
+    expect(within(active).getByRole("link", { name: /Explore category/ })).toBe(details);
+    expect(details).toHaveAttribute("href", "/en/solutions?category=water");
     expect(within(active).queryByRole("link", { name: /Turbine inspection/ })).not.toBeInTheDocument();
     expect(screen.getByTestId("solution-category-background")).toHaveAttribute("alt", "Water engineering site");
+  });
+
+  it("animates the details button and the solution links together after switching", () => {
+    render(<SolutionsShowcase locale="en" section={section} />);
+    fireEvent.click(screen.getByRole("button", { name: /Water engineering/ }));
+
+    const details = screen.getByRole("link", { name: "Explore category" });
+    const solution = screen.getByRole("link", { name: "Reservoir monitoring" });
+    const entrance = screen.getByRole("list").parentElement!;
+    expect(entrance).toContainElement(solution);
+    expect(entrance).toContainElement(details);
+    expect(gsap.getTweensOf(details)).toHaveLength(0);
+
+    const [tween] = gsap.getTweensOf(entrance);
+    tween.progress(0.5);
+    expect(Number(entrance.style.opacity)).toBeGreaterThan(0.15);
+    expect(Number(entrance.style.opacity)).toBeLessThan(1);
+    tween.progress(1);
+    expect(entrance.style.opacity).toBe("");
+    expect(entrance.style.transform).toBe("");
+  });
+
+  it("ignores a brief hover and switches immediately on keyboard focus", () => {
+    render(<SolutionsShowcase locale="en" section={section} />);
+    const water = screen.getByRole("button", { name: /Water engineering/ });
+    const original = screen.getByTestId("solution-category-background");
+    vi.useFakeTimers();
+    try {
+      fireEvent.mouseEnter(water);
+      fireEvent.mouseLeave(water);
+      act(() => vi.advanceTimersByTime(150));
+      expect(water).toHaveAttribute("aria-pressed", "false");
+
+      fireEvent.focus(water);
+      expect(water).toHaveAttribute("aria-pressed", "true");
+      expect(original).toBeInTheDocument();
+      expect(original).toHaveAttribute("alt", "");
+      expect(screen.getByTestId("solution-category-background")).toHaveAttribute("alt", "Water engineering site");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("falls back to the legacy solutions relation", () => {
