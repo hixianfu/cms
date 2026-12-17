@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Locale } from "@/lib/i18n/config";
 import { localizedHref } from "@/lib/i18n/routing";
 import { ListingSection } from "./ListingPageShell";
@@ -58,10 +59,19 @@ export function ListingHero({
       {backgroundImage ? (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          className="absolute inset-0"
           data-testid="listing-hero-background"
-          style={{ backgroundImage: `url("${backgroundImage.replaceAll('"', "%22")}")` }}
-        />
+        >
+          <Image
+            src={backgroundImage}
+            alt=""
+            fill
+            sizes="100vw"
+            quality={70}
+            preload
+            className="object-cover object-center"
+          />
+        </div>
       ) : null}
       {backgroundImage ? <div aria-hidden="true" className="absolute inset-0 bg-brand-ink/65" /> : null}
       <div

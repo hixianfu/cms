@@ -44,6 +44,8 @@ export function SiteHeader({ locale, global, categories = [], megaMenu }: Props)
   ];
   const items: NavigationItem[] = global?.navigation?.length ? global.navigation : fallback;
   const logo = resolveMediaUrl(global?.logo);
+  const logoWidth = global?.logo?.width && global?.logo?.height ? global.logo.width : 160;
+  const logoHeight = global?.logo?.width && global?.logo?.height ? global.logo.height : 40;
   const productDetail = /^\/(?:zh|en)\/products\/[^/]+\/?$/.test(pathname);
   const overlayHero = isLocalizedHomePath(pathname, locale);
   const inverseHeader = overlayHero && !isScrolled;
@@ -73,7 +75,7 @@ export function SiteHeader({ locale, global, categories = [], megaMenu }: Props)
   return <header className={headerClass}>
     <div className={`mx-auto flex min-h-20 items-center justify-between px-4 sm:px-6 lg:px-8 ${productDetail ? "max-w-[1328px]" : "max-w-7xl"}`}>
       <Link href={localizedHref(locale, "/")} className={`flex items-center gap-3 ${inverseHeader ? "text-white" : "text-brand-blue"}`}>
-        {productDetail ? <Image src="/images/brand/ameson-wordmark.webp" alt={global?.logoAlt ?? "Ameson"} width={132} height={33} className="h-auto w-28 sm:w-[8.25rem]" /> : logo ? <img src={logo} alt={global?.logoAlt ?? global?.siteName ?? ""} className={`h-10 w-auto ${inverseHeader ? "brightness-0 invert" : ""}`} /> : <span className="text-lg font-bold">{global?.siteName ?? "Ameson"}</span>}
+        {productDetail ? <Image src="/images/brand/ameson-wordmark.webp" alt={global?.logoAlt ?? "Ameson"} width={132} height={33} className="h-auto w-28 sm:w-[8.25rem]" /> : logo ? <Image src={logo} alt={global?.logoAlt ?? global?.siteName ?? ""} width={logoWidth} height={logoHeight} sizes="160px" className={`h-10 w-auto ${inverseHeader ? "brightness-0 invert" : ""}`} /> : <span className="text-lg font-bold">{global?.siteName ?? "Ameson"}</span>}
       </Link>
       <nav className={`hidden items-stretch self-stretch lg:flex ${productDetail ? "gap-4 xl:gap-6" : "gap-7"}`} aria-label="Primary">
         {items.map((item, index) => {

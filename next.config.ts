@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins,
   images: {
     dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
+    formats: ["image/avif", "image/webp"],
+    qualities: [70, 75, 80],
+    minimumCacheTTL: 60 * 60 * 24,
     remotePatterns: [
       {
         protocol: "http",

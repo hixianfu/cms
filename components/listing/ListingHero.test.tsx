@@ -63,13 +63,13 @@ describe("ListingHero", () => {
         eyebrow="产品中心"
         title="产品"
         description="产品介绍"
-        backgroundImage="https://cdn.example.com/banner.jpg"
+        backgroundImage="/images/products/banner.webp"
       />,
     );
 
-    expect(screen.getByTestId("listing-hero-background")).toHaveStyle({
-      backgroundImage: 'url("https://cdn.example.com/banner.jpg")',
-    });
+    const background = screen.getByTestId("listing-hero-background");
+    expect(background.querySelector("img")).toHaveAttribute("alt", "");
+    expect(background.querySelector("img")).toHaveAttribute("sizes", "100vw");
     expect(screen.getByTestId("listing-hero-background").nextElementSibling).toHaveClass(
       "bg-brand-ink/65",
     );
