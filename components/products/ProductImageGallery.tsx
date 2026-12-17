@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/strapi/image";
 import type { Media } from "@/types/content";
@@ -23,6 +23,11 @@ export function ProductImageGallery({ cover, gallery, locale, productName, displ
   const [zoomOrigin, setZoomOrigin] = useState("50% 50%");
   const zh = locale === "zh";
   const current = items[active] ?? items[0];
+  const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    thumbnailRefs.current[active]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+  }, [active]);
   const showPrevious = () => setActive((value) => (value - 1 + items.length) % items.length);
   const showNext = () => setActive((value) => (value + 1) % items.length);
 
@@ -55,12 +60,15 @@ export function ProductImageGallery({ cover, gallery, locale, productName, displ
     </button>
     {items.length > 1 ? (
       <div className="mt-4 flex items-center gap-4">
-        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 sm:gap-3">
-          {items.map(({ url }, index) => (
-            <button type="button" key={url} onClick={() => setActive(index)} className={`relative size-14 shrink-0 overflow-hidden rounded-[0.625rem] border-2 bg-white p-1 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#006c65] sm:size-[4.5rem] ${index === active ? "border-[#006c65]" : "border-[#dde7e8] hover:border-brand-teal"}`} aria-label={`${zh ? "图片" : "Image"} ${index + 1}`} aria-current={index === active ? "true" : undefined}>
-              <span className="relative block h-full overflow-hidden rounded-md"><Image src={index === 0 && displayCover ? displayCover : url} alt="" fill sizes="72px" className="object-cover" /></span>
-            </button>
-          ))}
+        <div className="relative min-w-0 flex-1">
+          <div role="group" aria-label={zh ? "产品图片缩略图" : "Product image thumbnails"} className="flex min-w-0 gap-2 overflow-x-auto bg-white pb-1 sm:gap-3">
+            {items.map(({ url }, index) => (
+              <button ref={(node) => { thumbnailRefs.current[index] = node; }} type="button" key={url} onClick={() => setActive(index)} className={`relative size-14 shrink-0 overflow-hidden rounded-[0.625rem] border-2 bg-white p-1 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#006c65] sm:size-[4.5rem] ${index === active ? "border-[#006c65]" : "border-[#dde7e8] hover:border-brand-teal"}`} aria-label={`${zh ? "查看产品图片" : "View product image"} ${index + 1}`} aria-current={index === active ? "true" : undefined}>
+                <span className="relative block h-full overflow-hidden rounded-md"><Image src={index === 0 && displayCover ? displayCover : url} alt="" fill sizes="72px" className="object-cover" /></span>
+              </button>
+            ))}
+          </div>
+          {items.length > 3 ? <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-white to-transparent sm:hidden" /> : null}
         </div>
         <span aria-hidden="true" className="shrink-0 text-sm tabular-nums text-brand-muted">{active + 1} / {items.length}</span>
       </div>

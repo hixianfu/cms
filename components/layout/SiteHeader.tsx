@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, Search } from "lucide-react";
@@ -11,8 +12,8 @@ import { isLocalizedHomePath, localizedHref } from "@/lib/i18n/routing";
 import { messages } from "@/lib/i18n/messages";
 import { resolveMediaUrl } from "@/lib/strapi/image";
 import { LocaleSwitcher } from "./LocaleSwitcher";
-import { MegaMenu } from "./MegaMenu";
-import { MobileNav } from "./MobileNav";
+const MegaMenu = dynamic(() => import("./MegaMenu").then((module) => module.MegaMenu), { loading: () => null });
+const MobileNav = dynamic(() => import("./MobileNav").then((module) => module.MobileNav), { loading: () => null });
 
 type Props = {
   locale: Locale;
@@ -89,7 +90,7 @@ export function SiteHeader({ locale, global, categories = [], megaMenu }: Props)
             <Link className={`inline-flex h-full items-center gap-1 border-b-2 text-sm font-semibold transition ${linkClass} ${currentSection} ${openMenu === item.href ? (inverseHeader ? "border-white text-white" : "border-brand-blue text-brand-blue") : ""}`} href={localizedHref(locale, item.href)} aria-current={activeProductSection ? "location" : undefined} aria-haspopup="true" aria-expanded={openMenu === item.href} onFocus={() => { cancelClose(); setOpenMenu(item.href); }} onClick={() => setOpenMenu(null)}>
               {item.label}<ChevronDown size={15} className="transition group-focus-within:rotate-180 group-hover:rotate-180" />
             </Link>
-            <MegaMenu locale={locale} menu={menu} open={openMenu === item.href} onClose={() => setOpenMenu(null)} />
+            {openMenu === item.href ? <MegaMenu locale={locale} menu={menu} onClose={() => setOpenMenu(null)} /> : null}
           </div>;
         })}
         <Link href={localizedHref(locale, "/search")} aria-label={locale === "zh" ? "全站搜索" : "Site search"} className={`my-auto rounded-lg p-2 transition ${inverseHeader ? "text-white hover:bg-white/10 hover:text-white/80" : "text-brand-ink hover:bg-brand-teal/10 hover:text-brand-blue"}`}><Search size={18} /></Link>
@@ -102,6 +103,6 @@ export function SiteHeader({ locale, global, categories = [], megaMenu }: Props)
         <button type="button" className={`rounded-lg p-2 ${inverseHeader ? "text-white hover:bg-white/10" : "text-brand-blue"}`} onClick={() => setOpen(true)} aria-expanded={open} aria-label={messages[locale].menu}><Menu size={22} /></button>
       </div>
     </div>
-    <MobileNav locale={locale} open={open} onClose={() => setOpen(false)} items={items} categories={categories} megaMenu={megaMenu} />
+    {open ? <MobileNav locale={locale} open onClose={() => setOpen(false)} items={items} categories={categories} megaMenu={megaMenu} /> : null}
   </header>;
 }

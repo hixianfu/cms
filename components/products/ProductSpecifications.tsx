@@ -20,7 +20,7 @@ export function ProductSpecifications({ items, locale }: ProductSpecificationsPr
   const zh = locale === "zh";
 
   return (
-    <section id="product-specifications" className="scroll-mt-24 bg-[#f0f6f5] py-12 lg:py-16" aria-labelledby="product-specifications-title">
+    <section id="product-specifications" className="scroll-mt-40 bg-[#f0f6f5] py-12 lg:py-16" aria-labelledby="product-specifications-title">
       <div className="mx-auto grid max-w-[1328px] gap-7 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12 lg:px-8">
         <h2 id="product-specifications-title" className="text-3xl font-bold tracking-tight text-brand-ink sm:text-4xl">{zh ? "产品参数" : "Specifications"}</h2>
         <dl className="divide-y divide-[#dde7e8] rounded-2xl border border-[#dde7e8] bg-white px-5 sm:px-7">

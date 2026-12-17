@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { ProductImageGallery } from "@/components/products/ProductImageGallery";
@@ -15,6 +16,7 @@ import { findCategoryPath } from "@/lib/i18n/category-filter";
 import { isLocale } from "@/lib/i18n/config";
 import { createMetadata } from "@/lib/seo/metadata";
 import { localizedHref } from "@/lib/i18n/routing";
+import { resolveMediaUrl, resolveStrapiAssetUrl } from "@/lib/strapi/image";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -33,7 +35,6 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     getProductRelatedContent(product.slug, locale),
     product.category?.slug ? getProductCategories(locale) : Promise.resolve([]),
   ]);
-  const blogs = relatedContent.articles.slice(0, 6);
 
   const zh = locale === "zh";
   const categoryPath = product.category?.slug ? findCategoryPath(categories, product.category.slug) : [];
@@ -44,23 +45,77 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     ? product.name.slice(model.length).trim()
     : null;
   const highlights = specifications.slice(0, 3);
+  const additionalHighlights = specifications
+    .filter(({ label }) => /运行速度|速度|尺寸|speed|dimension|size/i.test(label))
+    .filter(({ label }) => !highlights.some((highlight) => highlight.label === label))
+    .slice(0, 2);
   const contactHref = localizedHref(locale, "/contact");
   const displayCover = product.slug.toLowerCase() === "product-ea2" ? "/images/products/ea2/hero.webp" : undefined;
   const hasDetails = Boolean(product.details || product.blocks?.length);
+  const detailImageSizes = new Map<string, { width: number; height: number }>();
+  for (const media of [product.cover, ...(product.gallery ?? [])]) {
+    const imageUrl = resolveMediaUrl(media);
+    if (imageUrl && media?.width && media.height) {
+      detailImageSizes.set(imageUrl, { width: media.width, height: media.height });
+    }
+  }
+  let detailImageIndex = 0;
   const details = product.details ? (
-    <div className="prose prose-slate max-w-none [&_img]:mx-auto [&_img]:block [&_img]:h-auto [&_img]:max-w-full"><ReactMarkdown remarkPlugins={[remarkGfm]}>{product.details}</ReactMarkdown></div>
+    <div className="prose prose-slate max-w-none [&_h2]:mt-12 [&_h3]:mt-9 [&_p:has(>span[data-product-detail-image])]:my-8 [&_p:has(>span[data-product-detail-image])]:first:mt-0">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
+        img: ({ src, alt, title }) => {
+          if (!src) return null;
+          const imageUrl = src.startsWith("/") && !src.startsWith("/uploads/") ? src : resolveStrapiAssetUrl(src);
+          if (!imageUrl) return null;
+          detailImageIndex += 1;
+          const providedAlt = alt?.trim() ?? "";
+          const hasDescriptiveAlt = Boolean(providedAlt) && !/\.(?:jpe?g|png|webp|gif|avif)$/i.test(providedAlt);
+          const imageAlt = hasDescriptiveAlt ? providedAlt : (zh ? product.name + " 产品详情图 " + detailImageIndex : product.name + " product detail image " + detailImageIndex);
+          const dimensions = detailImageSizes.get(imageUrl) ?? { width: 1600, height: 900 };
+          const mediaHost = process.env.STRAPI_MEDIA_HOST ?? "172.16.4.53";
+          const mediaPort = process.env.STRAPI_MEDIA_PORT ?? "1337";
+          let canOptimize = imageUrl.startsWith("/");
+          if (!canOptimize) {
+            try {
+              const parsedUrl = new URL(imageUrl);
+              canOptimize = parsedUrl.hostname === mediaHost && (parsedUrl.protocol === "https:" || parsedUrl.port === mediaPort);
+            } catch {
+              canOptimize = false;
+            }
+          }
+          return <span data-product-detail-image className="relative my-0 block w-full" style={{ aspectRatio: `${dimensions.width} / ${dimensions.height}` }}>
+            {canOptimize ? <Image src={imageUrl} alt={imageAlt} title={title} fill sizes="(min-width: 1328px) 1328px, 100vw" quality={80} loading="lazy" decoding="async" className="!m-0 max-w-none object-contain" /> : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imageUrl} alt={imageAlt} title={title} loading="lazy" decoding="async" className="!m-0 absolute inset-0 h-full w-full max-w-none object-contain" />
+            )}
+          </span>;
+        },
+      }}>{product.details}</ReactMarkdown>
+    </div>
   ) : <RichTextRenderer blocks={product.blocks} />;
 
   return <article className="max-w-full bg-white">
     <div className="bg-[#f7faf9]">
       <div className="mx-auto min-w-0 max-w-[1720px] px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
-        <nav aria-label={zh ? "面包屑导航" : "Breadcrumb navigation"} className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-sm text-brand-muted">
-          <ol className="flex items-center gap-2">
+        <nav aria-label={zh ? "面包屑导航" : "Breadcrumb navigation"} className="flex min-w-0 items-center text-sm text-brand-muted">
+          <ol className="hidden items-center gap-2 whitespace-nowrap sm:flex">
             <li className="shrink-0"><Link href={localizedHref(locale, "/products")} className="transition hover:text-brand-blue">{zh ? "产品中心" : "Products"}</Link></li>
             {breadcrumbCategories.map((category, index) => <li key={category.slug} className="flex shrink-0 items-center gap-2">
               <ArrowRight size={14} className="shrink-0 text-brand-teal" aria-hidden="true" />
-              <Link href={localizedHref(locale, `/products?category=${encodeURIComponent(category.slug)}`)} className={`transition hover:text-brand-blue ${index === breadcrumbCategories.length - 1 ? "font-semibold text-brand-ink" : ""}`}>{category.name}</Link>
+              <Link href={localizedHref(locale, "/products?category=" + encodeURIComponent(category.slug))} className={`transition hover:text-brand-blue ${index === breadcrumbCategories.length - 1 ? "font-semibold text-brand-ink" : ""}`}>{category.name}</Link>
             </li>)}
+          </ol>
+          <ol className="flex min-w-0 items-center gap-2 sm:hidden">
+            <li className="shrink-0"><Link href={localizedHref(locale, "/products")} className="transition hover:text-brand-blue">{zh ? "产品中心" : "Products"}</Link></li>
+            {breadcrumbCategories.length > 1 ? <li className="flex min-w-0 items-center gap-2">
+              <ArrowRight size={14} className="shrink-0 text-brand-teal" aria-hidden="true" />
+              <span className="sr-only">{breadcrumbCategories.slice(0, -1).map((category) => category.name).join(" / ")}</span>
+              <span aria-hidden="true" className="shrink-0 text-brand-muted">…</span>
+            </li> : null}
+            {breadcrumbCategories.length ? <li className="flex min-w-0 items-center gap-2">
+              <ArrowRight size={14} className="shrink-0 text-brand-teal" aria-hidden="true" />
+              <Link href={localizedHref(locale, "/products?category=" + encodeURIComponent(breadcrumbCategories[breadcrumbCategories.length - 1].slug))} className="min-w-0 truncate font-semibold text-brand-ink transition hover:text-brand-blue">{breadcrumbCategories[breadcrumbCategories.length - 1].name}</Link>
+            </li> : null}
           </ol>
         </nav>
       </div>
@@ -82,6 +137,14 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               })}
             </dl>
           ) : null}
+          {additionalHighlights.length ? (
+            <dl aria-label={zh ? "选型参数" : "Key specifications"} className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 border-t border-[#dde7e8] pt-4 sm:max-w-xl">
+              {additionalHighlights.map(({ label, value }) => <div key={label} className="min-w-0">
+                <dt className="break-words text-xs leading-5 text-brand-muted sm:text-sm">{label}</dt>
+                <dd className="mt-1 break-words text-sm font-semibold leading-6 text-brand-ink sm:text-base">{value}</dd>
+              </div>)}
+            </dl>
+          ) : null}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href={contactHref} className="inline-flex min-h-13 items-center justify-center gap-5 rounded-lg bg-[#006c65] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#00544e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006c65] sm:text-base">
               {model ? (zh ? `咨询 ${model}` : `Ask about ${model}`) : (zh ? "咨询产品" : "Ask about this product")}<ArrowRight size={18} aria-hidden="true" />
@@ -92,7 +155,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       </div>
     </div>
 
-    <ProductTabs product={{ name: product.name, productVideos: product.productVideos, videos: product.videos }} locale={locale} blogs={blogs} hasSpecifications={specifications.length > 0}>
+    <ProductTabs product={{ name: product.name, productVideos: product.productVideos, videos: product.videos }} locale={locale} hasSpecifications={specifications.length > 0}>
       {hasDetails ? details : <p className="text-brand-muted">{zh ? "暂无产品详情" : "No product details yet"}</p>}
     </ProductTabs>
 

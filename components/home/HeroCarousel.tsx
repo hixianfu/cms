@@ -18,6 +18,7 @@ export function HeroCarousel({ slides, locale }: { slides: HeroSlide[]; locale: 
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const [failedVideos, setFailedVideos] = useState<Set<number>>(() => new Set());
+  const [videoReady, setVideoReady] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== "undefined" && typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -56,15 +57,31 @@ export function HeroCarousel({ slides, locale }: { slides: HeroSlide[]; locale: 
   }, []);
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    if (idleWindow.requestIdleCallback) {
+      const handle = idleWindow.requestIdleCallback(() => setVideoReady(true), { timeout: 2500 });
+      return () => idleWindow.cancelIdleCallback?.(handle);
+    }
+
+    const handle = window.setTimeout(() => setVideoReady(true), 1800);
+    return () => window.clearTimeout(handle);
+  }, [prefersReducedMotion]);
+
+  useEffect(() => {
     videoRefs.current.forEach((video, index) => {
       if (!video) return;
-      if (index === selectedIndex && isPlaying && !prefersReducedMotion) {
+      if (index === selectedIndex && isPlaying && !prefersReducedMotion && videoReady) {
         void video.play().catch(() => undefined);
       } else {
         video.pause();
       }
     });
-  }, [failedVideos, isPlaying, prefersReducedMotion, selectedIndex]);
+  }, [failedVideos, isPlaying, prefersReducedMotion, selectedIndex, videoReady]);
 
   if (!count) return null;
 
@@ -85,7 +102,7 @@ export function HeroCarousel({ slides, locale }: { slides: HeroSlide[]; locale: 
           {slides.map((slide, index) => {
             const imageUrl = resolveMediaUrl(slide.image);
             const videoUrl = resolveMediaUrl(slide.video);
-            const showVideo = Boolean(videoUrl && !failedVideos.has(index));
+            const showVideo = Boolean(videoUrl && videoReady && !failedVideos.has(index));
             const href = slide.linkUrl ?? slide.href;
             const ctaLabel = slide.linkLabel ?? slide.ctaLabel;
 
@@ -112,12 +129,12 @@ export function HeroCarousel({ slides, locale }: { slides: HeroSlide[]; locale: 
                   <video
                     ref={(element) => { videoRefs.current[index] = element; }}
                     data-testid={`hero-video-${index}`}
-                    src={videoUrl ?? undefined}
+                    src={index === selectedIndex && videoReady ? videoUrl ?? undefined : undefined}
                     poster={imageUrl ?? undefined}
                     muted
                     loop
                     playsInline
-                    preload={index === 0 ? "auto" : "metadata"}
+                    preload="none"
                     aria-hidden="true"
                     className="absolute inset-0 h-full w-full object-cover"
                     onError={() => setFailedVideos((current) => new Set(current).add(index))}

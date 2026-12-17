@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { strapiFetch } from "./client";
 import { cacheTags } from "./revalidate";
 import type { About, Article, ArticleCategory, CaseStudy, ContactPage, ContentCategory, Faq, Global, HeaderContentItem, HeaderMegaMenuData, HomePage, Locale, Product, ProductCategory, Scenario, Solution, Video } from "@/types/content";
@@ -34,7 +35,7 @@ const params = (locale?: Locale, extra = "") => `?populate=*${locale ? `&locale=
 const collectionParams = (locale?: Locale, extra = "") => `?populate=*${locale ? `&filters[contentLocale][$eq]=${encodeURIComponent(locale)}` : ""}${extra}`;
 
 const tagLocale = (locale?: Locale) => locale ?? "zh";
-export async function getGlobal(locale?: Locale) { const query = `?populate[logo]=true&populate[favicon]=true&populate[footerQrCode]=true&populate[navigation][populate][listingBackground]=true&populate[footerLinks]=true&populate[socialLinks]=true&populate[defaultSeo][populate]=shareImage${locale ? `&locale=${encodeURIComponent(locale)}` : ""}`; const r = await strapiFetch<Response<Global>>(`/api/global${query}`, { next: { revalidate: 60, tags: [cacheTags.global(tagLocale(locale))] } }); return r.data ? mapNavigation(unwrap(r.data as Entity<Global>)) : null; }
+export const getGlobal = cache(async (locale?: Locale) => { const query = `?populate[logo]=true&populate[favicon]=true&populate[footerQrCode]=true&populate[navigation][populate][listingBackground]=true&populate[footerLinks]=true&populate[socialLinks]=true&populate[defaultSeo][populate]=shareImage${locale ? `&locale=${encodeURIComponent(locale)}` : ""}`; const r = await strapiFetch<Response<Global>>(`/api/global${query}`, { next: { revalidate: 60, tags: [cacheTags.global(tagLocale(locale))] } }); return r.data ? mapNavigation(unwrap(r.data as Entity<Global>)) : null; });
 // Strapi does not recursively populate media nested inside repeatable
 // components with `populate=*`. Explicitly populate the hero slide media
 // (and other homepage media) so the carousel receives a usable URL.
@@ -51,7 +52,7 @@ export async function getProductPage(locale: Locale, query = "", page = 1, pageS
   );
   return { products: Array.isArray(r.data) ? r.data.map((item) => unwrap(item)) : [], pagination: r.meta.pagination };
 }
-export async function getProductCategories(locale?: Locale) {
+async function getProductCategoriesUncached(locale?: Locale) {
   const options = { next: { revalidate: 300, tags: [cacheTags.products(tagLocale(locale))] } };
   // Populate the category tree through grandchildren so the header and listing
   // navigation can render all three configured levels.
@@ -62,6 +63,8 @@ export async function getProductCategories(locale?: Locale) {
   const fallback = await strapiFetch<Response<ProductCategory>>(`/api/product-categories?populate[children][populate][children]=true&filters[parent][$null]=true&sort=sortOrder:asc,name:asc`, options);
   return Array.isArray(fallback.data) ? topLevelCategories(fallback.data.map((x) => unwrap(x))) : [];
 }
+export const getProductCategories = cache(getProductCategoriesUncached);
+
 async function getHeaderContent(path: string, locale: Locale, tags: string[]) {
   const isFaq = path === "faqs";
   const isVideo = path === "videos";
@@ -91,7 +94,7 @@ export async function getHeaderMegaMenu(locale: Locale): Promise<HeaderMegaMenuD
   ]);
   return { solutions, scenarios, cases, articles, videos, faqs, videoCategories, faqCategories };
 }
-export async function getProductBySlug(slug: string, locale?: Locale) { const q = `&filters[slug][$eq]=${encodeURIComponent(slug)}&populate[cover]=true&populate[category]=true&populate[gallery]=true&populate[videos]=true&populate[productVideos][populate]=video&populate[specifications]=true&populate[blocks][populate]=*&populate[articles]=true`; const r = await strapiFetch<Response<Product>>(`/api/products${collectionParams(locale, q)}`, { next: { revalidate: 60, tags: [cacheTags.products(tagLocale(locale)), cacheTags.product(tagLocale(locale), slug)] } }); const item = Array.isArray(r.data) ? r.data[0] : r.data; return item ? unwrap(item) : null; }
+export const getProductBySlug = cache(async (slug: string, locale?: Locale) => { const q = `&filters[slug][$eq]=${encodeURIComponent(slug)}&populate[cover]=true&populate[category]=true&populate[gallery]=true&populate[videos]=true&populate[productVideos][populate]=video&populate[specifications]=true&populate[blocks][populate]=*`; const r = await strapiFetch<Response<Product>>(`/api/products${collectionParams(locale, q)}`, { next: { revalidate: 60, tags: [cacheTags.products(tagLocale(locale)), cacheTags.product(tagLocale(locale), slug)] } }); const item = Array.isArray(r.data) ? r.data[0] : r.data; return item ? unwrap(item) : null; });
 export async function getRelatedProducts(categorySlug?: string, locale?: Locale, excludeSlug?: string) {
   if (!categorySlug) return [];
   const q = `&filters[category][slug][$eq]=${encodeURIComponent(categorySlug)}${excludeSlug ? `&filters[slug][$ne]=${encodeURIComponent(excludeSlug)}` : ""}`;
