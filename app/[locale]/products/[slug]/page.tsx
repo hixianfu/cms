@@ -64,7 +64,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     <div className="prose prose-slate max-w-none [&_h2]:mt-12 [&_h3]:mt-9 [&_p:has(>span[data-product-detail-image])]:my-8 [&_p:has(>span[data-product-detail-image])]:first:mt-0">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
         img: ({ src, alt, title }) => {
-          if (!src) return null;
+          if (typeof src !== "string" || !src) return null;
           const imageUrl = src.startsWith("/") && !src.startsWith("/uploads/") ? src : resolveStrapiAssetUrl(src);
           if (!imageUrl) return null;
           detailImageIndex += 1;
