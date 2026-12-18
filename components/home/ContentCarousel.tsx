@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, useCallback, useSyncExternalStore } from "react";
+import { Children, useCallback, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -15,7 +15,7 @@ const slideWidths: Record<Columns, string> = {
   productCategories: "flex-[0_0_50%] sm:flex-[0_0_20%] lg:flex-[0_0_10%]",
 };
 
-export function ContentCarousel({ children, columns, locale, label }: { children: ReactNode; columns: Columns; locale: Locale; label: string }) {
+export function ContentCarousel({ children, columns, locale, label, onScroll }: { children: ReactNode; columns: Columns; locale: Locale; label: string; onScroll?: () => void }) {
   const [emblaRef, emblaApi] = useEmblaCarousel({ align: "start", containScroll: "trimSnaps" });
   const subscribe = useCallback((notify: () => void) => {
     if (!emblaApi) return () => undefined;
@@ -26,6 +26,16 @@ export function ContentCarousel({ children, columns, locale, label }: { children
       emblaApi.off("reInit", notify);
     };
   }, [emblaApi]);
+  useEffect(() => {
+    if (!emblaApi || !onScroll) return;
+    emblaApi.on("scroll", onScroll);
+    emblaApi.on("reInit", onScroll);
+    return () => {
+      emblaApi.off("scroll", onScroll);
+      emblaApi.off("reInit", onScroll);
+    };
+  }, [emblaApi, onScroll]);
+
   const getSnapshot = useCallback(() => (emblaApi?.canScrollPrev() ? 1 : 0) | (emblaApi?.canScrollNext() ? 2 : 0), [emblaApi]);
   const controls = useSyncExternalStore(subscribe, getSnapshot, () => 0);
   const canScrollPrev = Boolean(controls & 1);
